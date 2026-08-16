@@ -1,0 +1,64 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: ad-scoring-service
+
+  webflux:
+    base-path: /
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      retries: 3
+    consumer:
+      group-id: ad-scoring-service
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      show-details: always
+    prometheus:
+      enabled: true
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+    distribution:
+      percentiles-histogram:
+        scoring_latency: true
+      percentiles:
+        scoring_latency: 0.50, 0.95, 0.99
+
+logging:
+  level:
+    root: INFO
+    com.jackswn.adscoring: DEBUG
+    reactor.kafka: INFO
+
+aws:
+  region: ${AWS_REGION:us-east-1}
+  access-key-id: ${AWS_ACCESS_KEY_ID:PLACEHOLDER}
+  secret-access-key: ${AWS_SECRET_ACCESS_KEY:PLACEHOLDER}
+  sqs:
+    dlq-url: ${AWS_SQS_DLQ_URL:https://sqs.us-east-1.amazonaws.com/ACCOUNT_ID/ad-events-dlq}
+  s3:
+    bucket: ${AWS_S3_BUCKET:jackswn-ad-events}
+    prefix: failed-events/
